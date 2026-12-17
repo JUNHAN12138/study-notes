@@ -10,5 +10,61 @@ function addReader(){
  const b=a.cloneNode();b.href='./review.html';b.textContent='政治与英语对读';nav.prepend(b,a)
 }
 new MutationObserver(addReader).observe(document.getElementById('root'),{childList:true,subtree:true});addReader()
-</script></body></html>
+</script><style>
+#dec17 b,#dec17 button{color:#cf1919}#dec17 button{padding:0;background:transparent;border:0;font:inherit;cursor:pointer;text-align:left}#dec17 button:hover{text-decoration:underline}
+#writing17{width:min(930px,96vw);height:94dvh;max-height:96dvh;padding:0;border:0;border-radius:13px;margin:auto;color:#242934;background:white;overflow:hidden}
+#writing17::backdrop{background:#171b2466}
+#writing17[open]{display:flex;flex-direction:column}
+#writing17 header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #ddd;color:#c41616}
+#writing17 button{background:white;border:1px solid #ddd;border-radius:6px;cursor:pointer;padding:6px 12px;color:#333}
+#writing17 iframe{width:100%;flex:1;border:none}#writing17 form{margin:9vh auto;padding:22px;max-width:500px;line-height:1.7}
+#writing17 input{width:100%;padding:10px;border:1px solid #bbc3cd;border-radius:6px;margin:12px 0}
+#writing17 [hidden]{display:none!important}
+</style>
+<dialog id="writing17" aria-label="英语作文对读"><header><strong>12 月 17 日更新</strong><button type="button">返回押题 ×</button></header><form><p>粘贴「政治与英语对读」专属链接即可解锁本页，当前标签页内无需重复输入。</p><input type="password" placeholder="专属链接" autocomplete="off" aria-label="专属链接"><button>解锁作文</button></form><iframe hidden title="作文原图与逐句对读"></iframe></dialog>
+<script type="module">
+const dlg=document.querySelector('#writing17'),form=dlg.querySelector('form'),field=form.querySelector('input'),frame=dlg.querySelector('iframe'),msg=form.querySelector('p'),store='zx-review-key-v1'
+const titles=['小作文 · 给 Jack 推荐高铁画作','英语一 · 在线课程','英语二 · 阅读媒介','校园教育主题词']
+let selected=0,ready=false
+function selectEssay(){
+ frame.contentWindow.openTab(selected)
+ frame.contentWindow.scrollTo(0,0)
+ form.hidden=true;frame.hidden=false
+}
+async function unlockEssay(raw){
+ const key=raw.trim().split('#').pop()
+ if(!/^[a-f0-9]{64}$/.test(key)){msg.textContent='请粘贴完整的专属链接。';return}
+ msg.textContent='正在打开作文…'
+ try{
+ const k=await crypto.subtle.importKey('raw',Uint8Array.from(key.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt'])
+ const res=await fetch('./review-v1.bin')
+ if(!res.ok)throw Error()
+ const bytes=new Uint8Array(await res.arrayBuffer())
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},k,bytes.slice(12))
+ const english=JSON.parse(new TextDecoder().decode(plain))[2]
+ try{sessionStorage.setItem(store,key)}catch{}
+ field.value=''
+ frame.onload=()=>{ready=true;selectEssay()}
+ frame.srcdoc=english
+ }catch{msg.textContent='请检查网络和专属链接，再试一次。'}
+}
+form.onsubmit=e=>{e.preventDefault();unlockEssay(field.value)}
+dlg.querySelector('header button').onclick=()=>dlg.close()
+function registerEssays(){
+ const prev=document.querySelector('.prediction-latest.prediction-scans')
+ if(!prev||document.getElementById('dec17'))return
+ const row=document.createElement('nav');row.id='dec17';row.className=prev.className;row.setAttribute('aria-label','12 月 17 日更新')
+ row.innerHTML='<b>12 月 17 日更新</b>'
+ titles.forEach((t,i)=>{
+ const el=document.createElement('button');el.textContent=t;el.type='button'
+ el.onclick=()=>{selected=i;dlg.showModal();if(ready)return selectEssay()
+ let key;try{key=sessionStorage.getItem(store)}catch{}
+ if(key)unlockEssay(key);else field.focus()}
+ row.append(el)
+ })
+ prev.before(row)
+}
+new MutationObserver(registerEssays).observe(document.getElementById('root'),{childList:true,subtree:true});registerEssays()
+</script>
+</body></html>
 
