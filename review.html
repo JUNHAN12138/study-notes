@@ -21,7 +21,7 @@ async function unlock(key){
  key=key.trim().split('#').pop()
  if(!/^[0-9a-f]{64}$/.test(key))throw Error()
  const k=await crypto.subtle.importKey('raw',Uint8Array.from(key.match(/../g),s=>parseInt(s,16)),'AES-GCM',false,['decrypt'])
- const r=await fetch('./review-v3.bin')
+ const r=await fetch('./review-v4.bin')
  if(!r.ok)throw Error()
  const x=new Uint8Array(await r.arrayBuffer())
  docs=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:x.slice(0,12)},k,x.slice(12))))
