@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>知序 · 政治与英语对读</title>
+<style>
+body{margin:0;color:#27374a;font:16px/1.6 system-ui;height:100dvh;display:flex;flex-direction:column}nav{display:flex;gap:6px;flex-wrap:wrap;padding:8px 2%;border-bottom:1px solid #ddd;align-items:center}a{color:#215bc4;text-decoration:none;margin-right:6px}button,input{padding:7px 9px;background:white;border:1px solid #ccd4df;font:14px system-ui;border-radius:7px;cursor:pointer}button.on{color:white;background:#215bc4}section{margin:12vh auto;padding:22px;max-width:480px}input{width:90%;margin-bottom:12px}iframe{border:none;width:100%;flex:1;min-height:0}#lock{margin-left:auto} [hidden]{display:none!important}@media(max-width:520px){nav{gap:3px}button{font-size:13px;padding:6px}a{font-size:14px}}
+</style>
+<nav><a href="./">‹ 知序</a><button>魔笛 16 题</button><button>临考金卷</button><button>英语作文</button><button>课堂笔记</button><button id="lock">锁定</button></nav>
+<section><h2>政治与英语对读</h2><p id="msg">首次访问请用专属入口，或粘贴专属链接解锁。</p><input type="password" autocomplete="off" aria-label="专属链接"><button id="unlock">解锁</button></section>
+<script>
+const $=s=>document.querySelector(s),buttons=[...document.querySelectorAll('nav button')].slice(0,4),frames=[],store='zx-review-key-v1'
+let docs,active=Number(new URLSearchParams(location.search).get('tab'))||0
+if(active<0||active>3||!Number.isInteger(active))active=0
+function tab(i){
+ active=i;buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
+ if(!docs)return
+ if(!frames[i]){let f=document.createElement('iframe');f.title=buttons[i].textContent;f.srcdoc=docs[i];document.body.append(f);frames[i]=f}
+ frames.forEach((f,j)=>f.hidden=j!==i)
+}
+buttons.forEach((b,i)=>b.onclick=()=>tab(i))
+async function unlock(key){
+ try{
+ $('#msg').textContent='正在解锁…'
+ key=key.trim().split('#').pop()
+ if(!/^[0-9a-f]{64}$/.test(key))throw Error()
+ const k=await crypto.subtle.importKey('raw',Uint8Array.from(key.match(/../g),s=>parseInt(s,16)),'AES-GCM',false,['decrypt'])
+ const r=await fetch('./review-v1.bin')
+ if(!r.ok)throw Error()
+ const x=new Uint8Array(await r.arrayBuffer())
+ docs=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:x.slice(0,12)},k,x.slice(12))))
+ try{sessionStorage.setItem(store,key)}catch{}
+ $('input').value='';$('section').hidden=true;tab(active)
+ }catch{$('#msg').textContent='未能解锁，请检查网络或重新打开专属链接。'}
+}
+$('#unlock').onclick=()=>unlock($('input').value)
+$('#lock').onclick=()=>{try{sessionStorage.removeItem(store)}catch{}location.replace('./review.html')}
+let initial=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search)
+try{initial||=sessionStorage.getItem(store)}catch{}
+if(initial)unlock(initial)
+</script></html>

@@ -7,7 +7,7 @@ function addReader(){
  const a=document.createElement('a')
  a.dataset.politics='local';a.href='./politics.html';a.textContent='政治原件阅读'
  a.style.cssText='display:block;padding:10px 16px;color:#215bc4;font-size:15px;text-decoration:none;font-weight:600'
- nav.prepend(a)
+ const b=a.cloneNode();b.href='./review.html';b.textContent='政治与英语对读';nav.prepend(b,a)
 }
 new MutationObserver(addReader).observe(document.getElementById('root'),{childList:true,subtree:true});addReader()
 </script></body></html>
