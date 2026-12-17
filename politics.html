@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src blob:; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>政治原件阅读 · 知序</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.6 system-ui,"Microsoft YaHei";margin:0;color:#24272c}header,nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 3vw;border-bottom:1px solid #ddd}header b{margin-right:auto}a{color:#215bc4;text-decoration:none}button,select{font:inherit;background:white;border:1px solid #ccc;padding:7px 12px;border-radius:8px;cursor:pointer}select{max-width:100%;min-width:0;flex:1}button:first-of-type{background:#215bc4;color:white;border-color:#215bc4}main{background:#f4f5f7;text-align:center;min-height:80vh}section{max-width:540px;margin:auto;padding:14vh 20px;color:#515961}h2{color:#20242a}iframe{width:100%;height:calc(100dvh - 145px);border:none}img{max-width:100%;height:auto}small{font-size:14px} [hidden]{display:none!important}
+</style>
+<header><a href="./">‹ 知序</a><b>政治原件阅读</b><button id="pick">选择原件包</button><input id="file" type="file" accept=".zip,.pdf,.png" multiple hidden><button id="reset">清空本页</button></header>
+<nav hidden><select aria-label="选择文件"></select><a id="view" target="_blank" rel="noopener">单独打开 ↗</a></nav>
+<main><section><h2>在本机打开原件</h2><p id="msg">选择「考研政治原件.zip」，无需解压。也可以直接选择 PDF 或 PNG。</p><small>仅在当前页面读取，不上传文件。刷新或关闭页面后需重新选择。</small></section><div></div></main>
+<script>
+const $=s=>document.querySelector(s),sel=$('select'),box=$('main div'),input=$('#file')
+let urls=[]
+function clearPage(){
+ box.replaceChildren();urls.forEach(x=>URL.revokeObjectURL(x));urls=[];sel.replaceChildren();$('#view').removeAttribute('href');$('nav').hidden=true;$('section').hidden=false;input.value='';$('#msg').textContent='请选择原件包或 PDF、PNG 文件。'
+}
+function unpack(buf){
+ const d=new DataView(buf),u=i=>d.getUint16(i,true),l=i=>d.getUint32(i,true),out=[]
+ let i=0
+ while(l(i)===0x04034b50){
+ if(u(i+8)||u(i+6)&9)throw Error()
+ let a=i+30,b=a+u(i+26),start=b+u(i+28),end=start+l(i+18)
+ if(end>buf.byteLength||out.length>=100)throw Error()
+ out.push([new TextDecoder().decode(buf.slice(a,b)),buf.slice(start,end)]);i=end
+ }
+ if(!out.length||l(i)!==0x02014b50)throw Error()
+ return out
+}
+function show(){
+ let j=sel.selectedIndex,url=urls[j],png=/\.png$/i.test(sel.value)
+ let el=document.createElement(png?'img':'iframe');el.src=url;el.title=sel.value;box.replaceChildren(el);$('#view').href=url
+}
+$('#pick').onclick=()=>input.click();$('#reset').onclick=clearPage;sel.onchange=show
+input.onchange=async()=>{
+ let files=[...input.files];if(!files.length)return;clearPage()
+ try{
+ for(let f of files){
+ let data=await f.arrayBuffer()
+ for(let [name,bytes] of (/\.zip$/i.test(f.name)?unpack(data):[[f.name,data]])){
+ let png=/\.png$/i.test(name),sig=new DataView(bytes).getUint32(0)
+ if(png?sig!==0x89504e47:(!/\.pdf$/i.test(name)||sig!==0x25504446))throw Error()
+ urls.push(URL.createObjectURL(new Blob([bytes],{type:png?'image/png':'application/pdf'})))
+ sel.add(new Option(name,name))
+ }}
+ $('section').hidden=true;$('nav').hidden=false;show()
+ }catch{clearPage();$('#msg').textContent='无法读取此文件。请使用原件包，或解压后选择 PDF 和 PNG。'}
+}
+</script></html>
